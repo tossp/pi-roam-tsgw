@@ -26,29 +26,48 @@
 ├── src/
 │   ├── messages.ts
 │   ├── provider/
+│   │   ├── catalog/
+│   │   ├── models/
+│   │   │   ├── vendors/
+│   │   │   └── adapter/
+│   │   ├── credential.ts
+│   │   └── index.ts
 │   ├── tools/
+│   │   ├── audio/
+│   │   ├── dav/
+│   │   ├── delegation/
+│   │   ├── email/
+│   │   ├── images/
+│   │   ├── search/
+│   │   └── video/
 │   └── magpie/
 ├── skills/
 └── test/
+    ├── provider/
+    ├── tools/
+    └── magpie/
 ```
 
 目录职责如下：
 
 - `plugin.ts` 只声明插件身份和命名空间。
 - `contract.ts` 作为公共契约出口，聚合对外公开的 kind、interface、view 和稳定标识。具体契约按功能放在对应目录，外部代码只依赖 `package.json` 声明的出口。
-- `server.ts` 组合 server facets。服务端实现放在 `provider/`、`models/`、`magpie/` 或其他功能目录中。
-- `worker.ts` 组合 worker facets、`ModelProviderCode`、`TypedModels` 和 harness 扩展。实际工具实现放在 `tools/` 或所属功能目录中。
-- `web.tsx` 组合 page、Settings、app、command 和 transcript tool card facets。具体页面组件放在所属功能目录中。
+- `server.ts` 组合 server facets。服务端实现放在 `src/provider/`、`src/magpie/` 或其他功能目录中。
+- `worker.ts` 组合 worker facets、`ModelProviderCode`、`TypedModels` 和 harness 扩展。实际工具实现放在 `src/tools/` 或所属功能目录中。
+- `web.tsx` 组合 page、Settings、app、command 和 transcript tool card facets。具体页面组件放在 `src/` 的所属功能目录中。
 - `src/messages.ts` 保存插件级共享文本。功能专用文本放在所属功能目录中。
-- `src/provider/` 放完整的 TSGW model provider 功能，包括 Secrets/Credential flow、catalog 生命周期、Pi 模型定义、worker 请求代码和 provider 组合代码。模型相关代码可以放在 `src/provider/models/` 下，按模型定义维护网关模型 ID、上游厂商、协议、价格、能力和限制。价格属于对应的模型定义，不单独建立 `pricing/` 模块。模型目录属于 provider 的一部分，不单独建立 `models/` 顶层目录。
-- `src/tools/` 只放无法归属于 provider 或单个 kind 的 agent tools、参数和结果处理。属于某个 kind 的工具应放在该 kind 的目录中。
-- `src/magpie/` 只放 Magpie 状态、额度、路由、用量和 tracing 等网关功能。它不实现 Pi provider 或上游协议解析。
+- `src/provider/` 对应旧项目的 `extensions/provider/`，放 Pi model provider 的装配、Secrets/Credential flow、catalog 生命周期、worker 请求代码和 provider 组合代码。
+- `src/provider/catalog/` 放网关目录获取、Magpie 请求头、缓存、刷新、恢复和目录状态。
+- `src/provider/models/` 对应旧项目的 `extensions/models/`，放 Pi 模型目录、模型定义、能力和过滤逻辑。`vendors/` 按厂商维护模型定义，模型定义同时维护网关模型 ID、上游厂商、协议、价格、能力和限制。价格属于对应的模型定义，不单独建立 `pricing/` 模块。
+- `src/provider/models/adapter/` 只放 TSGW 对 Pi provider typed model 或工具所需的最小适配。不得复制 Pi AI 已提供的协议解析、响应解析或认证逻辑。
+- `src/tools/` 对应旧项目中独立于 provider 的工具功能，按功能建立 `audio/`、`dav/`、`delegation/`、`email/`、`images/`、`search/` 和 `video/`。工具必须改用 Pi Roam 的 harness、thingTools、switchedTools、command、page 或 transcript tool card 扩展点，不能复制旧宿主的 `registerTool` 实现。
+- `src/magpie/` 对应旧项目的 `extensions/magpie/`，只放 Magpie 状态、额度、路由、用量和 tracing 等网关功能。它不实现 Pi provider 或上游协议解析。
 - `skills/` 仅在确认 Pi Roam 的 skill 加载机制后使用。未确认前不得把其中的 `SKILL.md` 宣称为已注册能力。
 - `test/` 按功能镜像 `src/` 的源码边界，例如 `test/provider/`、`test/tools/` 和 `test/magpie/`。
 
-根目录只保留官方 facet 入口和项目配置。具体实现统一放在 `src/` 下，避免功能目录散落在根目录。目录拆分按功能归属进行，不按“所有 contracts”“所有 servers”“所有 adapters”建立横向目录。
+这套布局复用 `../pi-tsgw` 已经验证过的业务边界。迁移时只替换宿主集成方式，不重新组织这些功能目录。根目录只保留 Pi Roam 官方 facet 入口和项目配置，具体实现统一放在 `src/` 下。目录拆分按功能归属进行，不按“所有 contracts”“所有 servers”“所有 adapters”建立横向目录。
 
-除官方入口和已确认的功能边界外，暂不建立 `protocols/`、`adapters/`、`gateway/`、`vendors/` 或平行的 vault/credentials 存储目录。厂商模型规格属于 `models/`，网关调用使用 Pi 已提供的协议实现，密钥使用 Pi provider 与 Secrets。
+除官方入口和已确认的功能边界外，暂不建立平行的 vault/credentials 存储目录。厂商模型规格属于 `src/provider/models/`，网关调用使用 Pi 已提供的协议实现，密钥使用 Pi provider 与 Secrets。
 
 ## Pi Roam 边界
 
