@@ -1,0 +1,77 @@
+# AGENTS.md — pi-tsgw-roam
+
+本文件记录本仓库的长期开发边界和维护约定。它不替代 Pi Roam 官方文档，也不把尚未确认的迁移方案写成实现规则。
+
+## 项目定位
+
+本项目是 Pi Roam 插件，供应商标识为 `tosspig.tsgw`，显示名称为“砼砼的 AI 网关”。网关基于喜鹊（Magpie），当前地址和凭据由 Pi Roam 的 provider 与 Secrets 机制管理。
+
+`../pi-tsgw` 是旧 Pi coding-agent 扩展的功能需求和行为参考。它不作为本项目的目录或宿主 API 模板。实现必须依据 Pi Roam 官方文档、本机安装包源码和当前插件测试重新设计。
+
+## Pi Roam 边界
+
+- 遵循 Pi Roam 官方插件布局和 facet 入口，优先使用 `plugin.ts`、`contract.ts`、`server.ts`、`worker.ts`、`web.tsx` 等官方入口。
+- 模型 provider 使用 Pi Roam 的 `pi.providers.model-provider`、`ModelDefinitions` 和 `ModelProviderCode` 扩展点。
+- chat、image、classifier 分别遵循 Pi 当前的模型类型。Pi 当前没有 embedding、rerank、video、speech 或 transcription 的 typed model 类型，不得把这些类型伪装成已有类型。
+- 请求使用喜鹊对外暴露的协议，插件不复制 Pi AI 的协议解析，也不替网关实现上游协议转换。
+- 不把 `pi.providers.compatible` 当作 TSGW 的完整实现。它没有 TSGW 所需的动态 catalog 和额外模型类型支持。
+- agent tools 使用 Pi Roam 的 `thingTools`、`workspaceTools`、`switchedTools` 或其他官方 harness 扩展点。不得直接复制旧宿主的 `pi.registerTool` 实现。
+- 页面操作使用 Pi Roam 的 Settings、page、app、command 和 transcript tool card 扩展点。不得自行建立平行的全局 UI 或命令分发器。
+- Pi Roam 官方插件机制当前没有确认随插件自动注册 `skills/<name>/SKILL.md`。在确认加载机制前，不得声称仓库内的 skills 已生效，也不得把旧项目的 `pi.skills` 字段直接复制到本插件 manifest。
+
+## 功能来源和迁移原则
+
+- 旧 `pi-tsgw` 的功能清单包括模型 provider、Magpie 模型目录、价格和能力、图片、分类、视频、音频、搜索、委派、邮件、DAV、agent install、状态、额度、路由、用量、tracing、tools、prompts 和 skills。
+- 每项旧功能必须先映射到 Pi Roam 的官方 kind、facet、worker、harness、page、app、command 或 resource 机制，再实现。
+- 旧项目的行为和测试可作为验收参考，不能直接决定新项目的架构。
+- 网关目录默认请求 `/v1/models`。额外 Magpie 目录通过请求头选择，包括 `X-Magpie-Deciders`、`X-Magpie-Drawers`、`X-Magpie-Videomakers`、`X-Magpie-Serving` 和 `X-Magpie-Prices`。
+- 未知模型不能因为出现在网关目录中就自动注册。模型需要经过 Pi 支持的类型、静态规格、能力和用户过滤规则检查。
+
+## 凭据和外部服务
+
+- 网关密钥只通过 Pi Roam 的 provider credential flow 和 Secrets 使用。不得把密钥写入源码、测试 fixture、普通配置文件、缓存、日志、tool result 或文档。
+- 不自行实现 vault、密钥存储、认证优先级或凭据迁移。
+- 真实网关请求需要明确的测试范围。默认测试使用 mock HTTP 和合成凭据，不访问生产网关。
+- 外部请求失败不得自动换模型、自动重试付费请求或改变用户配置。
+- 真实 API key 已经出现在对话或命令环境中时，应提醒轮换，后续输出不得回显它。
+
+## 配置、缓存和数据
+
+- Pi provider 的地址、协议、模型和凭据遵循 Pi provider 的配置机制，不另建一套模型 provider 配置文件。
+- 插件自己的状态或缓存必须使用 Pi Roam 提供的 agent directory 或 store API，不硬编码 HOME、cwd 或安装路径。
+- 配置和缓存需要区分地址、凭据作用域和模型目录版本。地址或凭据变化后不能继续使用不属于当前作用域的目录。
+- 已发布数据结构发生变化时，必须增加版本和迁移，并为旧数据增加测试。
+
+## 代码和文档
+
+- 使用 TypeScript ESM，依赖 Pi Roam 的 peer dependency 和官方导出路径。
+- 不新增协议解析、调度器、认证客户端或通用工具层来复制宿主已有能力。
+- 新功能优先放在清晰的功能边界中，避免把所有 provider、目录、工具和页面逻辑堆进一个文件。
+- 文档和用户可见文本使用中文。标识符、协议字段、模型名、命令、URL 和外部标准名称保留原文。
+- 不新增 barrel export 来掩盖模块边界。公共契约只通过 `package.json` 明确声明的出口提供。
+
+## 验证
+
+在仓库根目录使用 npm：
+
+```sh
+npm install --ignore-scripts
+npm run format
+npm run check
+npm test
+npm run test:page
+```
+
+相关修改至少运行对应范围的测试。涉及 provider、catalog、Secrets、worker 或 page 时，分别增加或更新相应测试。不要把 TypeScript 编译通过、mock HTTP 返回 200 或单个模型调用成功描述成全部模型类型和全部网关能力已经验收。
+
+交付前检查：
+
+```sh
+git diff --check
+npm run check
+npm test
+npm run test:page
+git status --short
+```
+
+不要擅自提交、推送、发布、修改远程网关或删除用户数据。提交和发布需要遵循用户当前授权。
