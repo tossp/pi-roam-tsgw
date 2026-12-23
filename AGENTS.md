@@ -105,10 +105,10 @@
 
 ## 外部依赖
 
-- 外部依赖清单和添加理由维护在 `docs/dependencies.md`。
+- `package.json` 是外部依赖的唯一事实来源。不要另建重复的依赖清单文档。
 - 核心 provider 优先使用 `@earendil-works/pi-roam/v1*` 的官方导出，不直接添加 `pi-ai`、`pi-coding-agent`、`pi-tui`、`typebox`、React 或 `pi-mcp`。
 - 旧 `pi-tsgw` 的 `imapflow`、`nodemailer`、`html-to-text` 和可选的 `davkit` 只在对应邮件或 DAV 功能确认迁移后加入，不作为核心 provider 的预置依赖。
-- 每次新增依赖必须说明它对应的功能、运行位置和为什么 Pi Roam 不能替代它，并同步更新 `docs/dependencies.md`。
+- 每次新增依赖必须直接修改 `package.json`，并在提交说明中说明它对应的功能、运行位置和为什么 Pi Roam 不能替代它。
 
 ## 代码和文档
 
