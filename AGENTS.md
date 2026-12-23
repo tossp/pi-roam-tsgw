@@ -103,6 +103,13 @@
 - 配置和缓存需要区分地址、凭据作用域和模型目录版本。地址或凭据变化后不能继续使用不属于当前作用域的目录。
 - 已发布数据结构发生变化时，必须增加版本和迁移，并为旧数据增加测试。
 
+## 外部依赖
+
+- 外部依赖清单和添加理由维护在 `docs/dependencies.md`。
+- 核心 provider 优先使用 `@earendil-works/pi-roam/v1*` 的官方导出，不直接添加 `pi-ai`、`pi-coding-agent`、`pi-tui`、`typebox`、React 或 `pi-mcp`。
+- 旧 `pi-tsgw` 的 `imapflow`、`nodemailer`、`html-to-text` 和可选的 `davkit` 只在对应邮件或 DAV 功能确认迁移后加入，不作为核心 provider 的预置依赖。
+- 每次新增依赖必须说明它对应的功能、运行位置和为什么 Pi Roam 不能替代它，并同步更新 `docs/dependencies.md`。
+
 ## 代码和文档
 
 - 使用 TypeScript ESM，依赖 Pi Roam 的 peer dependency 和官方导出路径。
