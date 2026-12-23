@@ -14,11 +14,13 @@
 | `@testing-library/user-event` | `devDependencies` | 页面交互测试。 | 页面测试需要。 |
 | `jsdom` | `devDependencies` | page 测试环境。 | 页面测试需要。 |
 
-## 不直接新增的宿主包
+## 禁止直接添加的宿主内部包
+
+以下包不应出现在本插件的 `package.json` 中。它们是 Pi Roam 的宿主内部依赖，插件只能通过 Pi Roam 公开的 `@earendil-works/pi-roam/v1*` 导出使用能力。
 
 ### `@earendil-works/pi-ai`
 
-不直接加入 `dependencies` 或 `devDependencies`。Pi Roam 已在 `@earendil-works/pi-roam/v1`、`/v1/server` 和 `/v1/worker` 中重新导出插件需要的 pi-ai 类型和能力，包括模型类型、provider 类型、请求 API 和 typed model 相关类型。
+Pi Roam 已在 `@earendil-works/pi-roam/v1`、`/v1/server` 和 `/v1/worker` 中重新导出插件需要的 pi-ai 类型和能力，包括模型类型、provider 类型、请求 API 和 typed model 相关类型。
 
 插件应优先使用：
 
@@ -31,19 +33,19 @@ import { openAICompletionsApi } from "@earendil-works/pi-roam/v1/worker";
 
 ### `@earendil-works/pi-coding-agent`
 
-不加入依赖。它是旧 Pi coding-agent 宿主的 API，不能作为 Pi Roam 插件实现的宿主接口。旧项目中的 `ExtensionAPI`、`registerProvider`、`registerTool`、`ProviderModelConfig` 和旧生命周期代码需要按 Pi Roam API 重写。
+禁止加入依赖。它是旧 Pi coding-agent 宿主的 API，不能作为 Pi Roam 插件实现的宿主接口。旧项目中的 `ExtensionAPI`、`registerProvider`、`registerTool`、`ProviderModelConfig` 和旧生命周期代码需要按 Pi Roam API 重写。
 
 ### `@earendil-works/pi-tui`
 
-不加入依赖。Pi Roam 页面使用官方 web、Elanor 和 page 扩展点。旧项目的终端状态栏代码不能直接迁移。
+禁止加入依赖。Pi Roam 页面使用官方 web、Elanor 和 page 扩展点。旧项目的终端状态栏代码不能直接迁移。
 
 ### `typebox`
 
-暂不加入依赖。Pi Roam 的 thing、tool 和契约使用官方 schema 构造器。只有确认某个迁移功能必须使用 Pi Roam 未提供的 TypeBox 能力时，才单独评估。
+禁止加入依赖。Pi Roam 的 thing、tool 和契约使用官方 schema 构造器。
 
 ### `@earendil-works/pi-mcp`
 
-暂不加入依赖。邮件、DAV、搜索和其他工具不能因为旧项目使用 MCP 或旧宿主工具就直接引入 Pi MCP。若某功能在 Pi Roam 中明确落到 MCP API，再使用 Pi Roam 的官方导出或宿主提供的机制。
+禁止加入依赖。邮件、DAV、搜索和其他工具不能因为旧项目使用 MCP 或旧宿主工具就直接引入 Pi MCP。若某功能在 Pi Roam 中明确落到 MCP API，也应优先使用 Pi Roam 的官方导出或宿主提供的机制。
 
 ### React、React DOM、Elanor
 
