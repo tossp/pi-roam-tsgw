@@ -40,7 +40,7 @@
 - `worker.ts` 组合 worker facets、`ModelProviderCode`、`TypedModels` 和 harness 扩展。实际工具实现放在 `tools/` 或所属功能目录中。
 - `web.tsx` 组合 page、Settings、app、command 和 transcript tool card facets。具体页面组件放在所属功能目录中。
 - `src/messages.ts` 保存插件级共享文本。功能专用文本放在所属功能目录中。
-- `src/provider/` 放完整的 TSGW model provider 功能，包括 Secrets/Credential flow、catalog 生命周期、Pi 模型定义、厂商规格、价格、能力、过滤逻辑、worker 请求代码和 provider 组合代码。模型目录属于 provider 的一部分，不单独建立 `models/` 顶层目录。
+- `src/provider/` 放完整的 TSGW model provider 功能，包括 Secrets/Credential flow、catalog 生命周期、Pi 模型定义、worker 请求代码和 provider 组合代码。模型相关代码可以放在 `src/provider/models/` 下，按模型定义维护网关模型 ID、上游厂商、协议、价格、能力和限制。价格属于对应的模型定义，不单独建立 `pricing/` 模块。模型目录属于 provider 的一部分，不单独建立 `models/` 顶层目录。
 - `src/tools/` 只放无法归属于 provider 或单个 kind 的 agent tools、参数和结果处理。属于某个 kind 的工具应放在该 kind 的目录中。
 - `src/magpie/` 只放 Magpie 状态、额度、路由、用量和 tracing 等网关功能。它不实现 Pi provider 或上游协议解析。
 - `skills/` 仅在确认 Pi Roam 的 skill 加载机制后使用。未确认前不得把其中的 `SKILL.md` 宣称为已注册能力。
