@@ -23,11 +23,12 @@
 ├── server.ts
 ├── worker.ts
 ├── web.tsx
-├── messages.ts
-├── provider/
-├── models/
-├── tools/
-├── magpie/
+├── src/
+│   ├── messages.ts
+│   ├── provider/
+│   ├── models/
+│   ├── tools/
+│   └── magpie/
 ├── skills/
 └── test/
 ```
@@ -39,15 +40,15 @@
 - `server.ts` 组合 server facets。服务端实现放在 `provider/`、`models/`、`magpie/` 或其他功能目录中。
 - `worker.ts` 组合 worker facets、`ModelProviderCode`、`TypedModels` 和 harness 扩展。实际工具实现放在 `tools/` 或所属功能目录中。
 - `web.tsx` 组合 page、Settings、app、command 和 transcript tool card facets。具体页面组件放在所属功能目录中。
-- `messages.ts` 保存插件级共享文本。功能专用文本放在所属功能目录中。
-- `provider/` 只放 Pi model provider 的契约、Secrets/Credential flow、catalog 生命周期和 provider 组合代码。
-- `models/` 只放 Magpie 模型目录、Pi 模型定义、厂商规格、价格、能力和过滤逻辑。
-- `tools/` 只放无法归属于单个 kind 的 agent tools、参数和结果处理。属于某个 kind 的工具应放在该 kind 的目录中。
-- `magpie/` 只放 Magpie 状态、额度、路由、用量和 tracing 等网关功能。它不实现 Pi provider 或上游协议解析。
+- `src/messages.ts` 保存插件级共享文本。功能专用文本放在所属功能目录中。
+- `src/provider/` 只放 Pi model provider 的契约、Secrets/Credential flow、catalog 生命周期和 provider 组合代码。
+- `src/models/` 只放 Magpie 模型目录、Pi 模型定义、厂商规格、价格、能力和过滤逻辑。
+- `src/tools/` 只放无法归属于单个 kind 的 agent tools、参数和结果处理。属于某个 kind 的工具应放在该 kind 的目录中。
+- `src/magpie/` 只放 Magpie 状态、额度、路由、用量和 tracing 等网关功能。它不实现 Pi provider 或上游协议解析。
 - `skills/` 仅在确认 Pi Roam 的 skill 加载机制后使用。未确认前不得把其中的 `SKILL.md` 宣称为已注册能力。
-- `test/` 按功能镜像源码边界，例如 `test/provider/`、`test/models/`、`test/tools/` 和 `test/magpie/`。
+- `test/` 按功能镜像 `src/` 的源码边界，例如 `test/provider/`、`test/models/`、`test/tools/` 和 `test/magpie/`。
 
-当前功能较少时，可以暂时把功能模块放在根入口旁边。出现第二个独立功能后，应按上述边界建立目录。目录拆分按功能归属进行，不按“所有 contracts”“所有 servers”“所有 adapters”建立横向目录。
+根目录只保留官方 facet 入口和项目配置。具体实现统一放在 `src/` 下，避免功能目录散落在根目录。目录拆分按功能归属进行，不按“所有 contracts”“所有 servers”“所有 adapters”建立横向目录。
 
 除官方入口和已确认的功能边界外，暂不建立 `protocols/`、`adapters/`、`gateway/`、`vendors/` 或平行的 vault/credentials 存储目录。厂商模型规格属于 `models/`，网关调用使用 Pi 已提供的协议实现，密钥使用 Pi provider 与 Secrets。
 
