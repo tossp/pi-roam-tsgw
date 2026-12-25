@@ -120,7 +120,9 @@
 
 ## 验证
 
-在仓库根目录使用 npm：
+在仓库根目录使用 npm。主代理统一串行执行测试，子代理不另起测试进程。专项测试通过 `npm run test:page -- --test-name-pattern=过滤权限` 等方式传参，沿用 `test/run.ts` 的资源保护。测试超时或异常退出后，先核实测试单元和子进程都已退出、内存已回收，再启动下一次测试。
+
+页面测试断言元素消失时，比较 `queryAllBy…(...).length` 和 `0`。避免直接把 DOM 节点交给 Node 断言生成差异，尤其在 `waitFor` 中，失败时可能同步展开 React 引用并耗尽内存。
 
 ```sh
 npm install --ignore-scripts
