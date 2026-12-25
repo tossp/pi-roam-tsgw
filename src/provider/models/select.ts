@@ -12,7 +12,7 @@ import { kimiModels } from "./vendors/kimi.ts";
 import { longcatModels } from "./vendors/longcat.ts";
 import { mimoModels } from "./vendors/mimo.ts";
 import { minimaxModels } from "./vendors/minimax.ts";
-import { openaiModels } from "./vendors/openai.ts";
+import { magpieImagesApi, openaiImages, openaiModels } from "./vendors/openai.ts";
 import { qwenModels } from "./vendors/qwen.ts";
 import { typesafeModels } from "./vendors/typesafe.ts";
 
@@ -97,5 +97,33 @@ export function selectModels(root: string, catalog: GatewayCatalog, include: str
 		result.push({ ...model, id, provider: TSGW_PROVIDER_ID, baseUrl: root.replace(/\/+$/, "") + path });
 		seen.add(id);
 	}
+	for (const row of catalog.image) {
+		const spec = openaiImages.find((m) => row.id === m.id || row.id.endsWith(`/${m.id}`));
+		if (!spec || seen.has(row.id) || !compatibleImage(row)) continue;
+		if (matches(exclude, row.id, spec.id) && !matches(include, row.id, spec.id)) continue;
+		const edit =
+			row.modalities?.input?.includes("image") &&
+			(!row.nativeEndpoints?.length || row.nativeEndpoints.includes("/v1/images/edits"));
+		result.push({
+			type: "image",
+			provider: TSGW_PROVIDER_ID,
+			id: row.id,
+			name: spec.name,
+			cost: { ...spec.cost },
+			api: magpieImagesApi,
+			baseUrl: `${root.replace(/\/+$/, "")}/v1`,
+			input: edit ? ["text", "image"] : ["text"],
+			output: ["image"],
+		});
+		seen.add(row.id);
+	}
 	return result;
+}
+
+function compatibleImage(row: GatewayModel) {
+	return (
+		(!row.modalities?.input || row.modalities.input.includes("text")) &&
+		(!row.modalities?.output || row.modalities.output.includes("image")) &&
+		(!row.nativeEndpoints?.length || row.nativeEndpoints.includes("/v1/images/generations"))
+	);
 }

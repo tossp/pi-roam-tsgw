@@ -142,3 +142,11 @@ export const openaiModels: ModelSpec[] = [
 		path: "/v1",
 	},
 ];
+
+// 图片费用尚无可靠的 token 报价，零值只作 Pi 估算占位。
+export const magpieImagesApi = "tsgw-openai-images";
+export const openaiImages = [
+	["gpt-image-2", "GPT Image 2"],
+	["gpt-image-2.6-flare", "GPT Image 2.6 Flare"],
+	["gpt-image-2.6-sunburst", "GPT Image 2.6 Sunburst"],
+].map(([id, name]) => ({ id, name, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }));

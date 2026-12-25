@@ -58,7 +58,14 @@ async function setup(t: TestContext) {
 			return;
 		}
 		res.writeHead(200, { "Content-Type": "application/json" }).end(
-			JSON.stringify({ data: [{ id: "deepseek-flash" }, { id: "jev-1.14", kind: "decision" }, { id: "other" }] }),
+			JSON.stringify({
+				data: [
+					{ id: "deepseek-flash" },
+					{ id: "jev-1.14", kind: "decision" },
+					{ id: "gpt-image-2", kind: "image" },
+					{ id: "other" },
+				],
+			}),
 		);
 	});
 	await new Promise<void>((resolve) => gateway.listen(0, "127.0.0.1", resolve));
@@ -145,7 +152,7 @@ it("登录后分开列出聊天和分类模型，更新过滤并保留刷新失�
 		await watch.stop();
 		assert.deepEqual(
 			(await definitions.typed?.(provider, ctx))?.map((m) => m.model),
-			["jev-1.14"],
+			["jev-1.14", "gpt-image-2"],
 		);
 		assert.ok(await definitions.definition(provider, "jev-1.14" as ModelId, ctx));
 		await assert.rejects(ref.signInAgain!({ attempt: await hold("synthetic-2", "https://other.example") }, ctx));

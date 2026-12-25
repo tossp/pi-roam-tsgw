@@ -9,6 +9,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker";
 import { TSGW_PROVIDER_ID, TSGW_PROVIDER_NAME } from "../../../../contract.ts";
 import type { ChatApi } from "../spec.ts";
+import { generateImages } from "./images.ts";
 
 // 避免重定向携带厂商专用认证头，错误响应不向会话传递原文。
 function transport(request: typeof fetch = globalThis.fetch): typeof fetch {
@@ -38,6 +39,7 @@ export async function loadTsgwProvider(): Promise<Provider> {
 		auth: { apiKey: { name: "网关密钥", resolve: async () => undefined } },
 		getModels: () => [],
 		chatApis: [...apis.keys()],
+		generateImages,
 		stream: (model, context, options) =>
 			streams(model.api).stream(model, context, { ...options, fetch: transport(options?.fetch), maxRetries: 0 }),
 		streamSimple: (model, context, options) =>

@@ -116,3 +116,73 @@ test("System One 使用原始 ID，官方解析布尔答案，失败不重试", 
 		assert.equal((await request.json()).model, model.id);
 	}
 });
+
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+test("通过 Pi 图片入口生成和编辑，使用同一供应商凭据和渠道 ID", async () => {
+	const catalog = parseGatewayCatalog({
+		data: [{ id: "route/gpt-image-2", kind: "image", modalities: { input: ["text", "image"], output: ["image"] } }],
+	});
+	assert.ok(catalog);
+	const [model] = selectModels("https://gateway.invalid", catalog, [], []);
+	assert.ok(model?.type === "image");
+	const models = await mockModels();
+	const requests: Request[] = [];
+	for (const edit of [false, true]) {
+		const image = { type: "image" as const, data: png, mimeType: "image/png" };
+		const result = await models.generateImages(
+			model,
+			{ input: [{ type: "text", text: "测试" }, ...(edit ? [image] : [])] },
+			{
+				aspectRatio: "3:2",
+				fetch: async (input, init) => {
+					requests.push(new Request(input, init));
+					return Response.json({ data: [{ b64_json: png }] });
+				},
+			},
+		);
+		assert.equal(result.stopReason, "stop", result.errorMessage);
+		assert.deepEqual(result.output, [image]);
+		const req = requests.at(-1);
+		assert.ok(req);
+		assert.equal(req.url, `https://gateway.invalid/v1/images/${edit ? "edits" : "generations"}`);
+		assert.equal(req.headers.get("authorization"), "Bearer synthetic");
+		assert.equal(req.redirect, "error");
+		assert.deepEqual(await req.json(), {
+			model: model.id,
+			prompt: "测试",
+			size: "1536x1024",
+			n: 1,
+			output_format: "png",
+			...(edit ? { images: [{ image_url: `data:image/png;base64,${png}` }] } : {}),
+		});
+	}
+	assert.equal(requests.length, 2);
+});
+test("未开放编辑时拒绝参考图，错误响应不泄漏、不重试", async () => {
+	const model = modelFor("gpt-image-2", "image");
+	assert.equal(model.type, "image");
+	const models = await mockModels();
+	let calls = 0;
+	const fetch = async () => {
+		calls++;
+		return Response.json({ error: "private-text" }, { status: 503 });
+	};
+	const prompt = { type: "text" as const, text: "测试" };
+	const unsupported = await models.generateImages(
+		model,
+		{ input: [prompt, { type: "image", data: png, mimeType: "image/png" }] },
+		{ fetch },
+	);
+	assert.equal(unsupported.stopReason, "error");
+	assert.equal(calls, 0);
+	const failed = await models.generateImages(model, { input: [prompt] }, { fetch, maxRetries: 3 });
+	assert.equal(failed.stopReason, "error");
+	assert.doesNotMatch(failed.errorMessage ?? "", /private-text/);
+	assert.equal(calls, 1);
+	const malformed = await models.generateImages(
+		model,
+		{ input: [prompt] },
+		{ fetch: async () => Response.json({ data: [{ b64_json: "bad" }] }) },
+	);
+	assert.equal(malformed.stopReason, "error");
+});
