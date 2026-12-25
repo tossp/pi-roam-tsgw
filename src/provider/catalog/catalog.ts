@@ -73,7 +73,9 @@ function parseModel(value: unknown): GatewayModel | undefined {
 	if (!value || typeof value !== "object") return undefined;
 	const row = value as Record<string, unknown>;
 	if (typeof row.id !== "string" || !row.id.trim()) return undefined;
-	const kind = row.kind === undefined ? "chat" : row.kind;
+	// 旧版喜鹊未标注决策类型，仅兼容当时明确支持的两个 Jev 别名。
+	const legacyDecision = /(?:^|\/)jev-(latest|preview)$/.test(row.id.trim());
+	const kind = row.kind === undefined ? (legacyDecision ? "decision" : "chat") : row.kind;
 	const kinds: GatewayModelKind[] = [
 		"chat",
 		"decision",

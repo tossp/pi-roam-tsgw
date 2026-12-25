@@ -54,7 +54,9 @@ function compatible(spec: ModelSpec, row: GatewayModel): boolean {
 			case "typesafe-system-one":
 				return path === "/v1/systemone";
 			case "google-generative-ai":
-				return /^\/(?:gemini\/)?(?:v1beta\/)?models\/[^:]+:(?:streamGenerateContent|generateContent)$/.test(path);
+				return ["{model}", "*", spec.id, row.id].some(
+					(id) => path === `${spec.path}/models/${id}:streamGenerateContent`,
+				);
 			default:
 				return false;
 		}
@@ -82,7 +84,9 @@ export function selectModels(root: string, catalog: GatewayCatalog, include: str
 		if (row.modalities?.input && !row.modalities.input.includes("image")) model.input = ["text"];
 		if (row.contextWindow && row.contextWindow > 0)
 			model.contextWindow = Math.min(model.contextWindow, row.contextWindow);
+		if (row.maxInputTokens) model.contextWindow = Math.min(model.contextWindow, row.maxInputTokens);
 		if (model.type !== "classifier") {
+			model.maxTokens = Math.min(model.maxTokens, model.contextWindow);
 			if (row.maxOutputTokens && row.maxOutputTokens > 0)
 				model.maxTokens = Math.min(model.maxTokens, row.maxOutputTokens);
 			if (row.reasoning === false) {

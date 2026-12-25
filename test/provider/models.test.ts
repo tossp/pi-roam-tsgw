@@ -73,3 +73,34 @@ test("五个 System One 决策模型只注册为文本分类，保留分档价�
 	}
 	assert.equal(models.at(-1)?.cost.tiers?.[0]?.input, 0.2);
 });
+
+test("Gemini 要求目录原生端点匹配版本、模型和流式方法", () => {
+	for (const endpoint of [
+		"/v1beta/models/{model}:generateContent",
+		"/gemini/models/{model}:streamGenerateContent",
+		"/v1beta/models/other:streamGenerateContent",
+	]) {
+		assert.equal(selected([{ id: "gemini-4-neon", native_endpoints: [endpoint] }]).length, 0);
+	}
+});
+test("输入窗口不超过网关上限，输出不超过窗口", () => {
+	const [model] = selected([{ id: "gpt-6-sol", max_input_tokens: 4096 }]);
+	assert.ok(model && !model.type);
+	assert.equal(model.contextWindow, 4096);
+	assert.equal(model.maxTokens, 4096);
+});
+test("仅兼容旧版无类型的 Jev 别名，不从显式聊天条目推断分类", () => {
+	const models = selected([
+		{ id: "a/jev-latest" },
+		{ id: "jev-preview" },
+		{ id: "b/jev-preview", kind: "chat" },
+		{ id: "jev-1.14" },
+	]);
+	assert.deepEqual(
+		models.map((m) => [m.id, m.type]),
+		[
+			["a/jev-latest", "classifier"],
+			["jev-preview", "classifier"],
+		],
+	);
+});
