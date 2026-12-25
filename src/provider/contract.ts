@@ -17,7 +17,7 @@ export const TsgwKind = tsgwPlugin.thing("provider", {
 	make: { atLeast: editor, for: "people" },
 	input: obj({ attempt: AttemptId }),
 	state: { address: str(), lastError: str(), ...filters },
-	methods: { setFilter: method(obj(filters)) },
+	methods: { setFilter: method(obj({ ...filters, previous: obj(filters) })) },
 	ticks: {
 		details: {
 			label: messages.message("details"),

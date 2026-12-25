@@ -150,6 +150,7 @@ it("显示网关和模型，保存过滤规则并响应管理权限变化", asyn
 	await page.user.click(page.screen.getByText("保存过滤规则"));
 	await waitFor(() =>
 		assert.deepEqual(page.log.calls.find((c) => c.method === "setFilter")?.args, {
+			previous: { include: [], exclude: [] },
 			include: ["model-a", "model-b"],
 			exclude: ["model-b"],
 		}),

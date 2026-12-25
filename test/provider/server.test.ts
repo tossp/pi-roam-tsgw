@@ -150,14 +150,18 @@ it("登录后分开列出聊天和分类模型，更新过滤并保留刷新失�
 		assert.ok(await definitions.definition(provider, "jev-1.14" as ModelId, ctx));
 		await assert.rejects(ref.signInAgain!({ attempt: await hold("synthetic-2", "https://other.example") }, ctx));
 		await ref.signInAgain!({ attempt: await hold("synthetic-2") }, ctx);
-		await ref.setFilter!({ include: [], exclude: ["*"] }, ctx);
+		await ref.setFilter!({ previous: { include: [], exclude: [] }, include: [], exclude: ["*"] }, ctx);
 		await until(ref.exclude!, (a) => a.length === 1, within("过滤", ctx));
 		assert.equal(await definitions.definition(provider, "deepseek-flash" as ModelId, ctx), undefined);
 		gateway.close();
 		gateway.closeAllConnections();
 		await assert.rejects(ref.refreshModels!({}, ctx));
 		await until(ref.lastError!, (e) => !!e, within("刷新错误", ctx));
-		await ref.setFilter!({ include: [], exclude: [] }, ctx);
+		await assert.rejects(
+			ref.setFilter!({ previous: { include: [], exclude: [] }, include: [], exclude: [] }, ctx),
+			/过滤规则已变更/,
+		);
+		await ref.setFilter!({ previous: { include: [], exclude: ["*"] }, include: [], exclude: [] }, ctx);
 		assert.ok(await definitions.definition(provider, "deepseek-flash" as ModelId, ctx));
 	});
 });

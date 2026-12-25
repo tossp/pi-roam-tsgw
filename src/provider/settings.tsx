@@ -60,8 +60,7 @@ export function TsgwSettings({ thing, held, readOnly }: ThingSettingsProps<typeo
 	const include = useWatch(details?.include);
 	const exclude = useWatch(details?.exclude);
 	const lastError = useWatch(details?.lastError);
-	const refreshing = useAction(manage);
-	const signing = useAction(manage);
+	const action = useAction(manage);
 	return (
 		<Stack gap="small" align="stretch">
 			<RowList>
@@ -73,16 +72,16 @@ export function TsgwSettings({ thing, held, readOnly }: ThingSettingsProps<typeo
 						manage === undefined
 							? undefined
 							: {
-									pending: refreshing.pending,
-									run: () => void refreshing.run((ctx) => manage.refreshModels({}, ctx)),
+									pending: action.pending,
+									run: () => void action.run((ctx) => manage.refreshModels({}, ctx)),
 								}
 					}
 				/>
 			</RowList>
-			<ErrorLine text={refreshing.error} />
+			<ErrorLine text={action.error} />
 			<ErrorLine text={lastError || (info.catalog.kind === "failed" ? "模型目录加载失败" : undefined)} />
 			{manage && (
-				<div key={`login-${thing}`} inert={signing.pending}>
+				<div key={`login-${thing}`} inert={action.pending}>
 					<SignInResume value="started-here">
 						<SignInForm
 							flow={flow}
@@ -90,11 +89,10 @@ export function TsgwSettings({ thing, held, readOnly }: ThingSettingsProps<typeo
 							label="重新登录当前网关"
 							press="row"
 							Icon={RefreshIcon}
-							onDone={(attempt) => void signing.run((ctx) => manage.signInAgain({ attempt }, ctx))}
+							onDone={(attempt) => void action.run((ctx) => manage.signInAgain({ attempt }, ctx))}
 						/>
 					</SignInResume>
 					<Text>重新登录时请填写相同的网关地址。</Text>
-					<ErrorLine text={signing.error} />
 				</div>
 			)}
 			{include && exclude && <Filters key={thing} include={include} exclude={exclude} edit={edit} />}
@@ -124,8 +122,10 @@ function Filters({
 	edit: Access<typeof TsgwKind.contract, "edit"> | undefined;
 }) {
 	const save = useAction(edit);
-	const [draft, setDraft] = useState<{ include: string; exclude: string }>();
-	const value = draft ?? { include: include.join("\n"), exclude: exclude.join("\n") };
+	const previous = { include: [...include], exclude: [...exclude] };
+	const [draft, setDraft] = useState<{ include: string; exclude: string; previous: typeof previous }>();
+	const conflict = draft && JSON.stringify(draft.previous) !== JSON.stringify(previous);
+	const value = draft ?? { previous, include: include.join("\n"), exclude: exclude.join("\n") };
 	return (
 		<>
 			<RowHeading>模型过滤</RowHeading>
@@ -149,17 +149,26 @@ function Filters({
 						</Field.Root>
 					))}
 					<Button
-						disabled={!draft}
+						disabled={!draft || conflict}
 						pending={save.pending}
 						onClick={async () => {
 							const result = await save.run((ctx) =>
-								edit.setFilter({ include: idsOf(value.include), exclude: idsOf(value.exclude) }, ctx),
+								edit.setFilter(
+									{ previous: value.previous, include: idsOf(value.include), exclude: idsOf(value.exclude) },
+									ctx,
+								),
 							);
 							if (result.kind === "done") setDraft(undefined);
 						}}
 					>
 						保存过滤规则
 					</Button>
+					{conflict && (
+						<>
+							<Text>过滤规则已在其他页面更改。</Text>
+							<Button onClick={() => setDraft(undefined)}>加载最新规则</Button>
+						</>
+					)}
 					<ErrorLine text={save.error} />
 				</>
 			)}

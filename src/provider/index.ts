@@ -210,7 +210,15 @@ export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 				lastError: () => self.derive([current], ([a]) => a.lastError),
 				include: () => self.derive([current], ([a]) => a.include),
 				exclude: () => self.derive([current], ([a]) => a.exclude),
-				setFilter: ({ include, exclude }, ctx) => account.update((a) => ({ ...a, include, exclude }), ctx),
+				setFilter: ({ include, exclude, previous }, ctx) =>
+					account.update((a) => {
+						if (
+							JSON.stringify(a.include) !== JSON.stringify(previous.include) ||
+							JSON.stringify(a.exclude) !== JSON.stringify(previous.exclude)
+						)
+							throw invalid("args", "过滤规则已变更", { message: messages.message("conflict") });
+						return { ...a, include, exclude };
+					}, ctx),
 				authorize: async (_args, ctx) => {
 					const before = current.value;
 					if (before.revoked) throw invalid("args", "请重新登录网关");
