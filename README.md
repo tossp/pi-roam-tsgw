@@ -2,6 +2,12 @@
 
 为 Pi Roam 接入喜鹊（Magpie）网关。插件与供应商类型标识为 `tosspig.tsgw`，供应商 kind 为 `tosspig.tsgw.provider`。
 
+## 安装
+
+```sh
+pi-roam plugin install npm:pi-roam-tsgw
+```
+
 ## 使用
 
 1. 在目标位置的 Settings 中新建模型供应商，选择“砼砼的AI网关”。
@@ -15,10 +21,10 @@
 
 ## 开发
 
-使用满足 `package.json` 要求的 Node.js 及对应版本的 Pi Roam。若 npm 源缺少该版本，请参阅 Pi Roam 官方 `pi:writing-plugins` 第 10 节的本地发布包流程。
+使用满足 `package.json` 要求的 Node.js 和 npm。
 
 ```sh
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm run format
 npm run check
 npm test
