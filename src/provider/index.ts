@@ -1,6 +1,7 @@
 import {
 	arr,
 	bool,
+	type Ctx,
 	EpochMs,
 	epochNow,
 	type FacetHost,
@@ -25,6 +26,7 @@ import {
 } from "@earendil-works/pi-roam/v1/providers";
 import { isModelType, thingServer } from "@earendil-works/pi-roam/v1/server";
 import {
+	CheckSchedule,
 	type ModelDefinitionSource,
 	ModelRows,
 	modelDefinition,
@@ -64,7 +66,12 @@ const Cache = tsgwPlugin.thingValue(TsgwKind, "prompt-cache", {
 const Offered = tsgwPlugin.local("offered", {
 	version: 1,
 	params: { thing: ThingId },
-	members: { rows: ModelRows, typed: arr(TypedModelInfo), definition: method(obj({ model: ModelId }), unknown()) },
+	members: {
+		refresh: method(obj({})),
+		rows: ModelRows,
+		typed: arr(TypedModelInfo),
+		definition: method(obj({ model: ModelId }), unknown()),
+	},
 });
 export const definitions: ModelDefinitionSource = {
 	kind: TsgwKind.name,
@@ -80,6 +87,70 @@ const changed = () => invalid("args", "网关目录已变更", { message: messag
 export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 	host.serve(Offered, ({ thing }, self) => {
 		const account = Account.at(self, thing as IdOf<typeof TsgwKind>);
+		const current = account.value;
+		// 目录按实例共享。仅在有持有者时检查，沿用旧目录的 24 小时有效期。
+		const schedule = new CheckSchedule();
+		const ttl = 24 * 60 * 60 * 1000;
+		const retry = 15 * 60 * 1000;
+		let running: { token: string; task: Promise<null> } | undefined;
+		async function fetchNow(ctx: Ctx<PiRoamPrincipal>) {
+			const before = current.value;
+			if (before.revoked) throw invalid("args", "请重新登录网关");
+			let data: string;
+			try {
+				data = await withGatewayKey(thing, before, ctx, (key) => snapshot(before.address, key, ctx));
+			} catch (error) {
+				const revoked = error instanceof CatalogAuthError || valueUnavailable(error);
+				ctx.abortSignal?.throwIfAborted();
+				await account.update(
+					(a) =>
+						a.token === before.token && a.at === before.at
+							? revoked
+								? {
+										...a,
+										revoked: true,
+										data: "",
+										at: NO_TIME,
+										lastError: "凭据已失效，请重新登录网关。",
+									}
+								: { ...a, lastError: "刷新失败，保留上次成功的模型目录。" }
+							: a,
+					ctx,
+				);
+				throw invalid("args", "刷新失败", { message: messages.message("failed") });
+			}
+			const at = epochNow();
+			return account.update((a) => {
+				if (a.token !== before.token || a.at !== before.at) throw changed();
+				return { ...a, data, at, lastError: "" };
+			}, ctx);
+		}
+		function refresh(ctx: Ctx<PiRoamPrincipal>) {
+			const token = current.value.token;
+			if (running?.token === token) return running.task;
+			const task = fetchNow(ctx).finally(() => {
+				if (running?.task === task) running = undefined;
+			});
+			running = { token, task };
+			return task;
+		}
+		self.on(current, ({ value }) => {
+			if (!value.token || value.revoked) schedule.pause();
+			else {
+				schedule.dueAt(value.lastError ? Date.now() + retry : value.at + ttl);
+				schedule.resume();
+			}
+		});
+		self.onLive((ctx) =>
+			schedule.run(async () => {
+				schedule.dueIn(retry);
+				try {
+					await refresh(ctx);
+				} catch {
+					/* 刷新失败保留上次成功时间，页面读取 lastError。 */
+				}
+			}, ctx),
+		);
 		const models = self.derive([account.value], ([a]) => {
 			const all =
 				!a.revoked && a.data
@@ -92,6 +163,7 @@ export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 			};
 		});
 		return {
+			refresh: (_args, ctx) => refresh(ctx),
 			rows: modelRows(
 				self,
 				self.derive([models], ([all]) => all.chat),
@@ -115,6 +187,7 @@ export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 			const account = Account.at(self, thing),
 				cache = Cache.at(self, thing);
 			const current = account.value;
+			const offered = self.get(Offered, { thing });
 			return {
 				info: self.derive(
 					[current],
@@ -126,7 +199,7 @@ export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 						catalog: { kind: "listed" },
 					}),
 				),
-				models: self.list("models", self.get(Offered, { thing }).rows).value,
+				models: self.list("models", offered.rows).value,
 				modelsRefreshedAt: self.derive(
 					[current],
 					([a]): ModelsRefreshedAt => (a.at ? { kind: "refreshed", at: a.at } : { kind: "never" }),
@@ -164,38 +237,7 @@ export function serveProvider(host: FacetHost<PiRoamPrincipal>) {
 					await secrets.remove({ thing, token: before.token }, ctx).catch(() => undefined);
 					return null;
 				},
-				refreshModels: async (_args, ctx) => {
-					const before = current.value;
-					if (before.revoked) throw invalid("args", "请重新登录网关");
-					let data: string;
-					try {
-						data = await withGatewayKey(thing, before, ctx, (key) => snapshot(before.address, key, ctx));
-					} catch (error) {
-						const revoked = error instanceof CatalogAuthError || valueUnavailable(error);
-						ctx.abortSignal?.throwIfAborted();
-						await account.update(
-							(a) =>
-								a.token === before.token && a.at === before.at
-									? revoked
-										? {
-												...a,
-												revoked: true,
-												data: "",
-												at: NO_TIME,
-												lastError: "凭据已失效，请重新登录网关。",
-											}
-										: { ...a, lastError: "刷新失败，保留上次成功的模型目录。" }
-									: a,
-							ctx,
-						);
-						throw invalid("args", "刷新失败", { message: messages.message("failed") });
-					}
-					const at = epochNow();
-					return account.update((a) => {
-						if (a.token !== before.token || a.at !== before.at) throw changed();
-						return { ...a, data, at, lastError: "" };
-					}, ctx);
-				},
+				refreshModels: (_args, ctx) => offered.refresh({}, ctx),
 			};
 		},
 	});

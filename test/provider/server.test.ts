@@ -178,3 +178,34 @@ it("目录返回 401 后撤下模型、停止授权，同地址重新登录后�
 		assert.ok(await definitions.definition(provider, "deepseek-flash" as ModelId, ctx));
 	});
 });
+
+it("并发刷新只发一次目录请求，重新登录后忽略旧凭据的迟到响应", async (t) => {
+	const { k, provider, workspace, maker, gateway, hold } = await setup(t);
+	const started = Promise.withResolvers<void>(),
+		resume = Promise.withResolvers<void>();
+	let hits = 0;
+	gateway.removeAllListeners("request");
+	gateway.on("request", async (req, res) => {
+		const old = req.headers.authorization === "Bearer synthetic-1";
+		if (old) {
+			hits++;
+			started.resolve();
+			await resume.promise;
+		}
+		res.end(JSON.stringify({ data: [{ id: old ? "glm-5.3" : "deepseek-flash" }] }));
+	});
+	await k.holding(maker, workspace, provider, async (ref, ctx) => {
+		const requests = Promise.allSettled([ref.refreshModels!({}, ctx), ref.refreshModels!({}, ctx)]);
+		await started.promise;
+		try {
+			await ref.signInAgain!({ attempt: await hold("synthetic-2") }, ctx);
+		} finally {
+			resume.resolve();
+		}
+		const results = await requests;
+		assert.equal(hits, 1);
+		assert.ok(results.every((r) => r.status === "rejected"));
+		assert.equal(await definitions.definition(provider, "glm-5.3" as ModelId, ctx), undefined);
+		assert.ok(await definitions.definition(provider, "deepseek-flash" as ModelId, ctx));
+	});
+});
