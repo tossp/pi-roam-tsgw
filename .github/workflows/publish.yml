@@ -46,6 +46,7 @@ jobs:
           if-no-files-found: error
 
   publish:
+    environment: npm
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'tossp/pi-roam-tsgw'
     needs: check
     runs-on: ubuntu-latest
