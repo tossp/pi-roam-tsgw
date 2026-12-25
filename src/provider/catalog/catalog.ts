@@ -149,6 +149,11 @@ export function normalizeRoot(baseUrl: string): string {
 	)
 		throw invalid;
 	const url = new URL(raw);
+	try {
+		decodeURIComponent(url.pathname);
+	} catch {
+		throw invalid;
+	}
 	const loopback =
 		url.hostname === "localhost" || url.hostname === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(url.hostname);
 	if (url.username || url.password || (url.protocol !== "https:" && !loopback)) throw invalid;

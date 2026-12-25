@@ -69,6 +69,8 @@ it("在发送凭据之前拒绝不安全或无效地址", async () => {
 	for (const raw of [
 		"bad",
 		"https:///host",
+		"https://example.org/%zz",
+		"https://example.org/%C0%80",
 		"http://gateway.example",
 		"http://localhost.example",
 		"http://127.0.0.1.example",

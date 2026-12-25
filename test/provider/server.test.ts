@@ -20,7 +20,7 @@ import { tsgwPlugin } from "../../plugin.ts";
 import server from "../../server.ts";
 import { definitions } from "../../src/provider/index.ts";
 
-function secretsStub() {
+function secretsStub(mock: { beforeRead?: () => Promise<void> }) {
 	return {
 		name: "pi.secrets",
 		facet: defineFacet((host) => {
@@ -34,7 +34,11 @@ function secretsStub() {
 					entries.set(thing + token, Uint8Array.from(value));
 					return token;
 				},
-				get: async ({ thing, token }) => Uint8Array.from(entries.get(thing + token)!),
+				get: async ({ thing, token }) => {
+					const bytes = Uint8Array.from(entries.get(thing + token)!);
+					await mock.beforeRead?.();
+					return bytes;
+				},
 				remove: async ({ thing, token }) => {
 					entries.delete(thing + token);
 					return null;
@@ -51,7 +55,7 @@ function secretsStub() {
 }
 const root = fileURLToPath(new URL("../../", import.meta.url));
 async function setup(t: TestContext) {
-	const mock = { revoked: false };
+	const mock: { revoked: boolean; beforeRead?: () => Promise<void> } = { revoked: false };
 	const gateway = createServer((req, res) => {
 		if (mock.revoked || req.url !== "/v1/models" || !req.headers.authorization?.startsWith("Bearer synthetic-")) {
 			res.writeHead(401).end();
@@ -77,7 +81,7 @@ async function setup(t: TestContext) {
 	assert.ok(addr && typeof addr === "object");
 	const address = `http://127.0.0.1:${addr.port}`;
 	const k = await kindServer({ name: tsgwPlugin.name, root, server }, TsgwKind, context, [
-		secretsStub(),
+		secretsStub(mock),
 		...(await Promise.all(["auth", "providers"].map((p) => pluginFacet(builtInPlugin(p), "server", context)))),
 	]);
 	t.after(() => k.close());
@@ -218,5 +222,30 @@ it("并发刷新只发一次目录请求，重新登录后忽略旧凭据的迟�
 		assert.ok(results.every((r) => r.status === "rejected"));
 		assert.equal(await definitions.definition(provider, "glm-5.3" as ModelId, ctx), undefined);
 		assert.ok(await definitions.definition(provider, "deepseek-flash" as ModelId, ctx));
+	});
+});
+
+it("读取凭据期间目录返回 401，等待中的授权也必须拒绝", async (t) => {
+	const { k, provider, agent, maker, workspace, mock } = await setup(t);
+	const started = Promise.withResolvers<void>(),
+		resume = Promise.withResolvers<void>();
+	await k.holding(maker, workspace, provider, async (ref, ctx) => {
+		await k.holding(agent, workspace, provider, async (r, c) => {
+			mock.beforeRead = async () => {
+				delete mock.beforeRead;
+				started.resolve();
+				await resume.promise;
+			};
+			const denied = assert.rejects(r.authorize!({}, c));
+			try {
+				await started.promise;
+				mock.revoked = true;
+				await assert.rejects(ref.refreshModels!({}, ctx));
+				await until(r.info, (v) => v.status === "signInAgain", within("等待撤销", c));
+			} finally {
+				resume.resolve();
+			}
+			await denied;
+		});
 	});
 });
