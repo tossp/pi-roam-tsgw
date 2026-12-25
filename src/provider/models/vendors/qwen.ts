@@ -1,0 +1,60 @@
+import type { ModelSpec } from "../spec.ts";
+
+const compat = { supportsDeveloperRole: false, supportsLongCacheRetention: false } as const;
+
+export const qwenModels: ModelSpec[] = [
+	{
+		id: "qwen3.7-plus",
+		name: "Qwen3.7 Plus",
+		api: "openai-completions",
+		reasoning: true,
+		input: ["text", "image"],
+		cost: { input: 0.295, output: 1.18, cacheRead: 0.059, cacheWrite: 0.36875 },
+		contextWindow: 1000000,
+		maxTokens: 64000,
+		compat: { supportsDeveloperRole: false },
+		path: "/v1",
+	},
+	{
+		id: "qwen3.8-flash",
+		name: "Qwen3.8 Flash",
+		api: "openai-completions",
+		reasoning: true,
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "low",
+			low: "low",
+			medium: "medium",
+			high: "xhigh",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
+		input: ["text", "image"],
+		cost: { input: 0.118, output: 0.39825, cacheRead: 0.01475, cacheWrite: 0.184375 },
+		contextWindow: 1000000,
+		maxTokens: 131072,
+		compat: compat,
+		path: "/v1",
+	},
+	{
+		id: "qwen4-max",
+		name: "Qwen4 Max",
+		api: "openai-responses",
+		reasoning: true,
+		thinkingLevelMap: {
+			off: "none",
+			minimal: "low",
+			low: "low",
+			medium: "high",
+			high: "high",
+			xhigh: "xhigh",
+			max: "xhigh",
+		},
+		input: ["text", "image"],
+		cost: { input: 1.475, output: 4.425, cacheRead: 0.07375, cacheWrite: 1.84375 },
+		contextWindow: 1000000,
+		maxTokens: 262144,
+		compat: compat,
+		path: "/v1",
+	},
+];

@@ -2,6 +2,7 @@
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "tosspig.tsgw",
 	"version": "0.1.0",
-	"title": "TSGW",
+	"title": "砼砼的AI网关",
+	"requires": ["pi.providers", "pi.auth", "pi.secrets"],
 	"description": "为 Pi Roam 提供 TSGW 模型目录、协议适配与相关工具集成。"
 }

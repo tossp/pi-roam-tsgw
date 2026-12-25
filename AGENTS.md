@@ -4,7 +4,7 @@
 
 ## 项目定位
 
-本项目是 Pi Roam 插件，供应商标识为 `tosspig.tsgw`，显示名称为“砼砼的 AI 网关”。网关基于喜鹊（Magpie），当前地址和凭据由 Pi Roam 的 provider 与 Secrets 机制管理。
+本项目是 Pi Roam 插件，供应商标识为 `tosspig.tsgw`，显示名称为“砼砼的AI网关”。网关基于喜鹊（Magpie），当前地址和凭据由 Pi Roam 的 provider 与 Secrets 机制管理。
 
 `../pi-tsgw` 是旧 Pi coding-agent 扩展的功能需求和行为参考。它不作为本项目的目录或宿主 API 模板。实现必须依据 Pi Roam 官方文档、本机安装包源码和当前插件测试重新设计。
 
